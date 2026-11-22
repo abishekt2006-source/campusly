@@ -8,9 +8,6 @@ export const AuthProvider = ({ children }) => {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Configurable college domain from .env
-  const collegeDomain = import.meta.env.VITE_COLLEGE_DOMAIN || 'college.edu';
-
   useEffect(() => {
     // 1. If Supabase is live, listen for real auth events
     if (isSupabaseConfigured) {
@@ -36,7 +33,7 @@ export const AuthProvider = ({ children }) => {
 
       return () => subscription.unsubscribe();
     } else {
-      // 2. Dev mode fallback: load cached demo user from localStorage if present
+      // 2. Dev mode fallback: load cached user from localStorage
       const cached = localStorage.getItem('campusly_mock_user');
       if (cached) {
         try {
@@ -62,27 +59,25 @@ export const AuthProvider = ({ children }) => {
       if (error) throw error;
       setProfile(data);
     } catch (err) {
-      console.warn('Could not fetch remote profile:', err.message);
+      console.warn('Profile fetch notice:', err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  // Student Registration
-  const register = async ({ email, password, fullName, username, department, semester }) => {
-    // Domain verification check
-    if (collegeDomain && !email.toLowerCase().endsWith(`@${collegeDomain.toLowerCase()}`)) {
-      throw new Error(`Only official college emails ending with @${collegeDomain} are allowed.`);
-    }
+  // Student Registration (Accepts ANY student email + USN)
+  const register = async ({ email, usn, password, fullName, username, department, semester }) => {
+    const cleanUsn = (usn || '').trim().toUpperCase();
 
     if (isSupabaseConfigured) {
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: email.trim().toLowerCase(),
         password,
         options: {
           data: {
             full_name: fullName,
-            username,
+            username: username.toLowerCase(),
+            usn: cleanUsn,
             department,
             semester: parseInt(semester, 10),
             role: 'student',
@@ -93,13 +88,14 @@ export const AuthProvider = ({ children }) => {
       if (error) throw error;
       return data;
     } else {
-      // Local dev simulation
+      // Local session
       const mockId = 'usr_' + Date.now();
       const mockProfile = {
         id: mockId,
-        email,
+        email: email.trim().toLowerCase(),
+        usn: cleanUsn,
         full_name: fullName,
-        username,
+        username: username.toLowerCase(),
         department,
         semester: parseInt(semester, 10),
         role: 'student',
@@ -107,7 +103,7 @@ export const AuthProvider = ({ children }) => {
         avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`,
         created_at: new Date().toISOString(),
       };
-      const mockUser = { id: mockId, email };
+      const mockUser = { id: mockId, email: email.trim().toLowerCase() };
       setUser(mockUser);
       setProfile(mockProfile);
       localStorage.setItem('campusly_mock_user', JSON.stringify({ user: mockUser, profile: mockProfile }));
@@ -118,9 +114,11 @@ export const AuthProvider = ({ children }) => {
 
   // Student Login
   const login = async (email, password) => {
+    const cleanEmail = email.trim().toLowerCase();
+
     if (isSupabaseConfigured) {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
+        email: cleanEmail,
         password,
       });
       if (error) throw error;
@@ -129,22 +127,23 @@ export const AuthProvider = ({ children }) => {
       }
       return data;
     } else {
-      // Dev mode fallback
+      // Dev mode login
       const mockProfile = {
         id: 'usr_campus_lead',
-        email,
-        full_name: 'Alex Rivera',
-        username: email.split('@')[0] || 'alexrivera',
+        email: cleanEmail,
+        usn: '02JST22CS045',
+        full_name: 'Campus Student',
+        username: cleanEmail.split('@')[0] || 'student',
         department: 'Computer Science',
         semester: 6,
-        role: 'student',
+        role: cleanEmail.startsWith('admin') ? 'admin' : 'student',
         is_verified: true,
-        bio: 'CS Junior • Hackathon enthusiast • Campus shutterbug 📸',
+        bio: 'CS student • Hackathon lead 💻',
         avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
-        followers_count: 248,
-        following_count: 180,
+        followers_count: 142,
+        following_count: 98,
       };
-      const mockUser = { id: 'usr_campus_lead', email };
+      const mockUser = { id: 'usr_campus_lead', email: cleanEmail };
       setUser(mockUser);
       setProfile(mockProfile);
       localStorage.setItem('campusly_mock_user', JSON.stringify({ user: mockUser, profile: mockProfile }));
@@ -170,7 +169,6 @@ export const AuthProvider = ({ children }) => {
         user,
         profile,
         loading,
-        collegeDomain,
         isAuthenticated: !!user,
         login,
         register,

@@ -5,17 +5,19 @@ from pydantic import BaseModel, Field
 class ProfileBase(BaseModel):
     username: str
     full_name: str
-    email: str = Field(..., pattern=r"^[\w\.-]+@[\w\.-]+\.\w+$")
+    email: str
+    usn: Optional[str] = ""
     department: str
     semester: int
     bio: Optional[str] = ""
     avatar_url: Optional[str] = ""
     cover_url: Optional[str] = ""
     role: str = "student"
-    is_verified: bool = False
+    is_verified: bool = True
 
 class ProfileUpdate(BaseModel):
     full_name: Optional[str] = None
+    usn: Optional[str] = None
     bio: Optional[str] = None
     avatar_url: Optional[str] = None
     cover_url: Optional[str] = None

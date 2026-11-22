@@ -186,6 +186,7 @@ export default function PostCard({ post, onDelete }) {
             </div>
             <p className="text-[11px] text-slate-400 truncate">
               {post.author?.department} • Sem {post.author?.semester}
+              {post.author?.usn && <span className="font-mono text-slate-500 ml-1.5">• USN: {post.author.usn}</span>}
             </p>
           </div>
         </div>

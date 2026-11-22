@@ -94,6 +94,9 @@ export default function LeftSidebar() {
               )}
             </div>
             <p className="text-xs text-indigo-400 truncate">@{profile.username}</p>
+            {profile.usn && (
+              <p className="text-[10px] text-slate-400 truncate font-mono">USN: {profile.usn}</p>
+            )}
           </div>
         </div>
       )}

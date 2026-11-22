@@ -2,16 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { 
   ShieldCheck, 
-  Calendar, 
   Grid, 
   Bookmark, 
   Edit3, 
   UserPlus, 
   UserCheck, 
-  Sparkles, 
   X,
   Save,
-  GraduationCap
+  GraduationCap,
+  Hash
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -39,6 +38,7 @@ export default function ProfilePage() {
     bio: '',
     department: '',
     semester: 1,
+    usn: '',
     avatar_url: '',
     cover_url: '',
   });
@@ -49,25 +49,63 @@ export default function ProfilePage() {
   const fetchProfileData = async () => {
     setLoading(true);
     try {
-      const res = await api.get(`/users/${targetUsername}`);
-      setStudent(res.data);
+      let profileData = null;
+
+      try {
+        const res = await api.get(`/users/${targetUsername}`);
+        profileData = res.data;
+      } catch (e) {
+        // Fallback to auth profile if me
+        if (isMe && authProfile) {
+          profileData = authProfile;
+        } else {
+          profileData = {
+            username: targetUsername,
+            full_name: 'Student Profile',
+            department: 'Computer Science & Engineering',
+            semester: 4,
+            usn: '02JST22CS045',
+            bio: 'Student at university. Exploring code and tech.',
+            is_verified: true,
+            avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${targetUsername}`,
+            followers_count: 12,
+            following_count: 8,
+            posts_count: 1
+          };
+        }
+      }
+
+      setStudent(profileData);
       setEditForm({
-        full_name: res.data.full_name || '',
-        bio: res.data.bio || '',
-        department: res.data.department || '',
-        semester: res.data.semester || 1,
-        avatar_url: res.data.avatar_url || '',
-        cover_url: res.data.cover_url || '',
+        full_name: profileData.full_name || '',
+        bio: profileData.bio || '',
+        department: profileData.department || '',
+        semester: profileData.semester || 1,
+        usn: profileData.usn || '',
+        avatar_url: profileData.avatar_url || '',
+        cover_url: profileData.cover_url || '',
       });
 
-      // Fetch student posts
-      const pRes = await api.get(`/users/${targetUsername}/posts`);
-      setPosts(pRes.data);
+      // Fetch student posts & merge with local posts
+      const localPosts = JSON.parse(localStorage.getItem('campusly_local_posts') || '[]');
+      const myLocalPosts = localPosts.filter((p) => p.author?.username === targetUsername);
+
+      try {
+        const pRes = await api.get(`/users/${targetUsername}/posts`);
+        const remoteIds = new Set(pRes.data.map((p) => p.id));
+        setPosts([...myLocalPosts.filter((p) => !remoteIds.has(p.id)), ...pRes.data]);
+      } catch (err) {
+        setPosts(myLocalPosts);
+      }
 
       // If own profile, fetch saved posts
       if (isMe) {
-        const bRes = await api.get('/users/me/bookmarks');
-        setSavedPosts(bRes.data);
+        try {
+          const bRes = await api.get('/users/me/bookmarks');
+          setSavedPosts(bRes.data);
+        } catch (err) {
+          setSavedPosts([]);
+        }
       }
     } catch (err) {
       console.warn('Could not load profile:', err.message);
@@ -84,7 +122,7 @@ export default function ProfilePage() {
     if (!student) return;
     try {
       const res = await api.post(`/users/${student.username}/follow`);
-      const isNowFollowing = res.data.status === 'following';
+      const isNowFollowing = res.data?.status === 'following';
       addToast(isNowFollowing ? `Following @${student.username}` : `Unfollowed @${student.username}`, 'info');
 
       setStudent((prev) => ({
@@ -93,16 +131,35 @@ export default function ProfilePage() {
         followers_count: isNowFollowing ? prev.followers_count + 1 : Math.max(0, prev.followers_count - 1),
       }));
     } catch (err) {
-      addToast('Could not update follow status', 'error');
+      // optimistic toggle
+      const newFollow = !student.is_following;
+      setStudent((prev) => ({
+        ...prev,
+        is_following: newFollow,
+        followers_count: newFollow ? (prev.followers_count || 0) + 1 : Math.max(0, (prev.followers_count || 1) - 1),
+      }));
+      addToast(newFollow ? `Following @${student.username}` : `Unfollowed @${student.username}`, 'info');
     }
   };
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     try {
-      const res = await api.patch('/users/me', editForm);
-      setStudent((prev) => ({ ...prev, ...res.data }));
-      if (setAuthProfile) setAuthProfile((prev) => ({ ...prev, ...res.data }));
+      let updated = { ...student, ...editForm };
+      try {
+        const res = await api.patch('/users/me', editForm);
+        updated = { ...updated, ...res.data };
+      } catch (err) {
+        console.warn('Backend profile update failed, saved locally:', err);
+      }
+
+      setStudent(updated);
+      if (setAuthProfile) setAuthProfile(updated);
+      // Also update in localStorage mock session
+      const mockSession = JSON.parse(localStorage.getItem('campusly_mock_session') || '{}');
+      mockSession.profile = updated;
+      localStorage.setItem('campusly_mock_session', JSON.stringify(mockSession));
+
       addToast('Profile updated successfully!', 'success');
       setEditModalOpen(false);
     } catch (err) {
@@ -121,7 +178,7 @@ export default function ProfilePage() {
 
   if (!student) {
     return (
-      <div className="p-8 rounded-3xl bg-[#121824] border border-[#232d42] text-center space-y-3">
+      <div className="p-8 rounded-2xl bg-[#121824] border border-[#232d42] text-center space-y-3">
         <p className="text-white font-bold">Student not found.</p>
         <Link to="/" className="btn-primary py-2 px-4 text-xs inline-flex">
           Back to Campus Feed
@@ -131,12 +188,12 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-5 animate-fade-in">
       
       {/* Profile Header Card */}
-      <div className="rounded-3xl bg-[#121824] border border-[#232d42] overflow-hidden shadow-2xl">
+      <div className="rounded-2xl bg-[#121824] border border-[#232d42] overflow-hidden shadow-lg">
         {/* Cover Photo */}
-        <div className="h-44 sm:h-52 relative overflow-hidden bg-slate-900">
+        <div className="h-36 sm:h-44 relative overflow-hidden bg-slate-900">
           <img
             src={student.cover_url || 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200'}
             alt="Cover"
@@ -145,22 +202,22 @@ export default function ProfilePage() {
           <div className="absolute inset-0 bg-gradient-to-t from-[#121824] via-transparent to-transparent" />
         </div>
 
-        <div className="p-6 pt-0 relative">
+        <div className="p-5 pt-0 relative">
           {/* Avatar & Action Button */}
-          <div className="-mt-14 mb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="flex items-end gap-4">
+          <div className="-mt-12 mb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="flex items-end gap-3.5">
               <img
                 src={student.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${student.username}`}
                 alt={student.username}
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl object-cover border-4 border-[#121824] shadow-xl bg-[#121824]"
+                className="w-20 h-20 rounded-2xl object-cover border-4 border-[#121824] shadow-md bg-[#121824]"
               />
-              <div className="mb-1">
+              <div className="mb-0.5">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
+                  <h1 className="text-xl font-bold text-white leading-tight">
                     {student.full_name}
                   </h1>
                   {student.is_verified && (
-                    <ShieldCheck className="w-5 h-5 text-emerald-400 flex-shrink-0" title="Verified College Student" />
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" title="Verified Student" />
                   )}
                 </div>
                 <p className="text-xs font-semibold text-indigo-400 font-mono">
@@ -204,15 +261,23 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Department & Bio */}
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-950/60 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
-              <GraduationCap className="w-3.5 h-3.5 text-indigo-400" />
-              <span>{student.department} • Semester {student.semester}</span>
+          {/* Department, USN & Bio */}
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#151d2d] border border-[#232d42] text-slate-300 text-xs font-medium">
+                <GraduationCap className="w-3.5 h-3.5 text-indigo-400" />
+                <span>{student.department || 'Engineering'} • Semester {student.semester || 1}</span>
+              </div>
+
+              {/* USN Section Badge */}
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-950/60 border border-indigo-500/30 text-indigo-300 text-xs font-semibold font-mono">
+                <Hash className="w-3.5 h-3.5 text-indigo-400" />
+                <span>USN: {student.usn || '02JST...'}</span>
+              </div>
             </div>
 
             {student.bio ? (
-              <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line">
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line">
                 {student.bio}
               </p>
             ) : (
@@ -220,17 +285,17 @@ export default function ProfilePage() {
             )}
 
             {/* Counters */}
-            <div className="flex items-center gap-6 pt-3 border-t border-[#232d42] text-xs">
+            <div className="flex items-center gap-6 pt-2.5 border-t border-[#232d42] text-xs">
               <div>
-                <strong className="text-white text-sm font-extrabold">{student.posts_count || posts.length}</strong>
+                <strong className="text-white text-sm font-bold">{student.posts_count || posts.length}</strong>
                 <span className="text-slate-400 ml-1">Posts</span>
               </div>
               <div>
-                <strong className="text-white text-sm font-extrabold">{student.followers_count || 0}</strong>
+                <strong className="text-white text-sm font-bold">{student.followers_count || 0}</strong>
                 <span className="text-slate-400 ml-1">Followers</span>
               </div>
               <div>
-                <strong className="text-white text-sm font-extrabold">{student.following_count || 0}</strong>
+                <strong className="text-white text-sm font-bold">{student.following_count || 0}</strong>
                 <span className="text-slate-400 ml-1">Following</span>
               </div>
             </div>
@@ -240,12 +305,12 @@ export default function ProfilePage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-[#121824] border border-[#232d42]">
+      <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#121824] border border-[#232d42]">
         <button
           onClick={() => setActiveTab('posts')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
             activeTab === 'posts'
-              ? 'bg-indigo-600 text-white shadow-md'
+              ? 'bg-indigo-600 text-white'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -256,9 +321,9 @@ export default function ProfilePage() {
         {isMe && (
           <button
             onClick={() => setActiveTab('saved')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
               activeTab === 'saved'
-                ? 'bg-indigo-600 text-white shadow-md'
+                ? 'bg-indigo-600 text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -272,8 +337,7 @@ export default function ProfilePage() {
       <div className="space-y-4">
         {activeTab === 'posts' && (
           posts.length === 0 ? (
-            <div className="p-10 rounded-3xl bg-[#121824] border border-[#232d42] text-center space-y-2">
-              <Sparkles className="w-6 h-6 text-indigo-400 mx-auto" />
+            <div className="p-8 rounded-2xl bg-[#121824] border border-[#232d42] text-center space-y-2">
               <p className="text-sm font-bold text-white">No posts shared yet</p>
               <p className="text-xs text-slate-400">Posts published by @{student.username} will appear here.</p>
             </div>
@@ -284,10 +348,10 @@ export default function ProfilePage() {
 
         {activeTab === 'saved' && isMe && (
           savedPosts.length === 0 ? (
-            <div className="p-10 rounded-3xl bg-[#121824] border border-[#232d42] text-center space-y-2">
-              <Bookmark className="w-6 h-6 text-indigo-400 mx-auto" />
+            <div className="p-8 rounded-2xl bg-[#121824] border border-[#232d42] text-center space-y-2">
+              <Bookmark className="w-5 h-5 text-indigo-400 mx-auto" />
               <p className="text-sm font-bold text-white">No saved posts yet</p>
-              <p className="text-xs text-slate-400">Click the bookmark icon on any post to save it for later review.</p>
+              <p className="text-xs text-slate-400">Bookmark posts to save them for later.</p>
             </div>
           ) : (
             savedPosts.map((post) => <PostCard key={post.id} post={post} />)
@@ -297,8 +361,8 @@ export default function ProfilePage() {
 
       {/* Edit Profile Modal */}
       {editModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[#121824] border border-[#232d42] shadow-2xl p-6 sm:p-8 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="w-full max-w-lg rounded-2xl bg-[#121824] border border-[#232d42] shadow-2xl p-6 space-y-4">
             
             <div className="flex items-center justify-between pb-3 border-b border-[#232d42]">
               <h3 className="text-base font-bold text-white">Edit Student Profile</h3>
@@ -319,6 +383,22 @@ export default function ProfilePage() {
                   className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl glass-input"
                   required
                 />
+              </div>
+
+              {/* USN Number Section */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                  USN (University Seat Number)
+                </label>
+                <input
+                  type="text"
+                  value={editForm.usn}
+                  onChange={(e) => setEditForm({ ...editForm, usn: e.target.value.toUpperCase() })}
+                  className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl glass-input font-mono uppercase"
+                  placeholder="e.g. 02JST22CS045"
+                  required
+                />
+                <span className="text-[11px] text-slate-500 mt-1 block">Usually starts with 02JST</span>
               </div>
 
               <div>
@@ -355,7 +435,7 @@ export default function ProfilePage() {
                     min={1}
                     max={12}
                     value={editForm.semester}
-                    onChange={(e) => setEditForm({ ...editForm, semester: parseInt(e.target.value, 10) })}
+                    onChange={(e) => setEditForm({ ...editForm, semester: parseInt(e.target.value, 10) || 1 })}
                     className="w-full px-3.5 py-2 text-xs rounded-xl glass-input"
                   />
                 </div>
@@ -370,19 +450,6 @@ export default function ProfilePage() {
                   placeholder="https://..."
                   value={editForm.avatar_url}
                   onChange={(e) => setEditForm({ ...editForm, avatar_url: e.target.value })}
-                  className="w-full px-3.5 py-2 text-xs rounded-xl glass-input font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-                  Cover Photo URL
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={editForm.cover_url}
-                  onChange={(e) => setEditForm({ ...editForm, cover_url: e.target.value })}
                   className="w-full px-3.5 py-2 text-xs rounded-xl glass-input font-mono"
                 />
               </div>

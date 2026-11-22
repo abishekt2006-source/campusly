@@ -10,49 +10,46 @@ router = APIRouter()
 
 @router.get("/verify-domain", summary="Check if email domain is allowed")
 def check_college_email_domain(email: str):
-    """Instant check for client-side forms to verify if the entered email matches the configured college domain."""
+    """Checks if email is acceptable (open to all students by default)."""
     is_valid = validate_college_email(email)
     return {
         "email": email,
         "is_allowed": is_valid,
-        "required_domain": settings.COLLEGE_EMAIL_DOMAIN or "Any verified student"
+        "required_domain": settings.COLLEGE_EMAIL_DOMAIN or "All Student Emails"
     }
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED, summary="Register a verified student")
 async def register_student(req: StudentRegisterRequest):
     """
-    Register a new college student:
-    - Enforces strict college email domain match
-    - Registers through Supabase Auth (which activates the PostgreSQL on_auth_user_created trigger)
+    Register a student:
+    - Stores USN (e.g. 02JST...)
+    - Accepts any valid student email
     - Returns session token and user profile
     """
-    # 1. Enforce College Email Domain
-    if not validate_college_email(req.email):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Registration restricted to official college email addresses ending with '@{settings.COLLEGE_EMAIL_DOMAIN}'."
-        )
+    clean_usn = req.usn.strip().upper()
+    clean_email = req.email.strip().lower()
 
     supabase = get_supabase_client()
 
     if supabase:
         try:
-            # Check if username is already taken in public.profiles
-            existing = supabase.table("profiles").select("id").eq("username", req.username).execute()
+            # Check if username is already taken
+            existing = supabase.table("profiles").select("id").eq("username", req.username.lower()).execute()
             if existing.data and len(existing.data) > 0:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Username '@{req.username}' is already in use by another student."
+                    detail=f"Username '@{req.username}' is already taken."
                 )
 
             # Register with Supabase Auth
             auth_response = supabase.auth.sign_up({
-                "email": req.email,
+                "email": clean_email,
                 "password": req.password,
                 "options": {
                     "data": {
                         "full_name": req.full_name,
-                        "username": req.username,
+                        "username": req.username.lower(),
+                        "usn": clean_usn,
                         "department": req.department,
                         "semester": req.semester,
                         "role": "student",
@@ -65,13 +62,20 @@ async def register_student(req: StudentRegisterRequest):
             user_id = str(auth_response.user.id) if auth_response.user else str(uuid.uuid4())
             token = create_access_token(subject=user_id, role="student")
 
+            # Ensure profile has USN updated
+            try:
+                supabase.table("profiles").update({"usn": clean_usn}).eq("id", user_id).execute()
+            except Exception:
+                pass
+
             return {
                 "access_token": token,
                 "token_type": "bearer",
                 "user": {
                     "id": user_id,
-                    "email": req.email,
-                    "username": req.username,
+                    "email": clean_email,
+                    "username": req.username.lower(),
+                    "usn": clean_usn,
                     "full_name": req.full_name,
                     "department": req.department,
                     "semester": req.semester,
@@ -95,8 +99,9 @@ async def register_student(req: StudentRegisterRequest):
             "token_type": "bearer",
             "user": {
                 "id": mock_id,
-                "email": req.email,
-                "username": req.username,
+                "email": clean_email,
+                "username": req.username.lower(),
+                "usn": clean_usn,
                 "full_name": req.full_name,
                 "department": req.department,
                 "semester": req.semester,
@@ -109,17 +114,18 @@ async def register_student(req: StudentRegisterRequest):
 async def login_student(req: StudentLoginRequest):
     """Authenticate student and issue JWT Bearer session token."""
     supabase = get_supabase_client()
+    clean_email = req.email.strip().lower()
 
     if supabase:
         try:
             auth_res = supabase.auth.sign_in_with_password({
-                "email": req.email,
+                "email": clean_email,
                 "password": req.password
             })
             if not auth_res.user:
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid college email or password."
+                    detail="Invalid student email or password."
                 )
 
             # Retrieve profile details
@@ -136,7 +142,7 @@ async def login_student(req: StudentLoginRequest):
                 "token_type": "bearer",
                 "user": profile or {
                     "id": str(auth_res.user.id),
-                    "email": req.email,
+                    "email": clean_email,
                     "role": "student"
                 }
             }
@@ -145,12 +151,12 @@ async def login_student(req: StudentLoginRequest):
         except Exception as e:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid college email or password."
+                detail="Invalid student email or password."
             )
     else:
         # Development mode login
         mock_id = "mock_student_lead"
-        is_admin = req.email.startswith("admin@")
+        is_admin = clean_email.startswith("admin")
         role = "admin" if is_admin else "student"
         token = create_access_token(subject=mock_id, role=role)
         return {
@@ -158,9 +164,10 @@ async def login_student(req: StudentLoginRequest):
             "token_type": "bearer",
             "user": {
                 "id": mock_id,
-                "email": req.email,
-                "username": req.email.split("@")[0],
-                "full_name": "Verified Campus User",
+                "email": clean_email,
+                "username": clean_email.split("@")[0],
+                "usn": "02JST21CS001",
+                "full_name": "Campus Student",
                 "department": "Computer Science",
                 "semester": 6,
                 "role": role,
@@ -181,5 +188,5 @@ async def request_password_reset(req: PasswordResetRequest):
         try:
             supabase.auth.reset_password_for_email(req.email)
         except Exception:
-            pass # Avoid leaking whether the email exists
+            pass
     return {"message": "If this email is registered, a password recovery link has been dispatched."}

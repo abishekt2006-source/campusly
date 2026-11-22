@@ -6,8 +6,8 @@ import {
   Flame, 
   Clock, 
   TrendingUp, 
-  Sparkles,
-  RefreshCw
+  RefreshCw,
+  PlusSquare
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -23,14 +23,80 @@ export default function HomePage() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Fetch posts from backend
+  // Fetch posts from backend & merge persistent local posts
   const fetchFeed = async (category) => {
     setLoading(true);
+    const localPosts = JSON.parse(localStorage.getItem('campusly_local_posts') || '[]');
+
     try {
       const res = await api.get(`/posts?category=${category}`);
-      setPosts(res.data);
+      const remotePosts = res.data || [];
+      const remoteIds = new Set(remotePosts.map((p) => p.id));
+      const filteredLocal = localPosts.filter((p) => !remoteIds.has(p.id));
+      setPosts([...filteredLocal, ...remotePosts]);
     } catch (err) {
-      console.warn('Could not fetch posts feed from backend, keeping fallback:', err.message);
+      console.warn('Could not fetch posts feed from backend, keeping local posts:', err.message);
+      
+      // Default fallback sample posts if completely offline and no remote posts
+      const fallbackPosts = [
+        {
+          id: 'fb-1',
+          content: 'Campus Annual Tech Symposium has opened paper submissions! CS and IS students can register their team projects by Friday. Reach out to the department lab coordinators for guidelines! 🚀',
+          created_at: new Date(Date.now() - 3600000).toISOString(),
+          community: { id: 'cs-dept', name: 'Computer Science Dept', slug: 'cs-dept' },
+          author: {
+            id: 'demo-1',
+            username: 'alex.cs',
+            full_name: 'Alex Johnson',
+            department: 'Computer Science',
+            semester: 6,
+            usn: '02JST21CS012',
+            is_verified: true,
+            avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'
+          },
+          upvote_count: 24,
+          downvote_count: 1,
+          like_count: 18,
+          comment_count: 5,
+          user_voted: 0,
+          user_liked: false,
+          user_bookmarked: false,
+          media: []
+        },
+        {
+          id: 'fb-2',
+          content: 'Golden hour at the campus library gardens. Mid-term revision sessions hit differently with this view! ☕📚',
+          created_at: new Date(Date.now() - 7200000).toISOString(),
+          community: { id: 'shutterbugs', name: 'Campus Photography Club', slug: 'shutterbugs' },
+          author: {
+            id: 'demo-2',
+            username: 'priya_m',
+            full_name: 'Priya Mohan',
+            department: 'Electronics & Communication',
+            semester: 4,
+            usn: '02JST22EC088',
+            is_verified: true,
+            avatar_url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100'
+          },
+          upvote_count: 56,
+          downvote_count: 0,
+          like_count: 42,
+          comment_count: 8,
+          user_voted: 0,
+          user_liked: false,
+          user_bookmarked: false,
+          media: [
+            {
+              media_url: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=1000',
+              media_type: 'image',
+              aspect_ratio: '16:9'
+            }
+          ]
+        }
+      ];
+
+      const localIds = new Set(localPosts.map((p) => p.id));
+      setPosts([...localPosts, ...fallbackPosts.filter((p) => !localIds.has(p.id))]);
     } finally {
       setLoading(false);
     }
@@ -42,49 +108,55 @@ export default function HomePage() {
 
   const handleDeletePost = (deletedId) => {
     setPosts((prev) => prev.filter((p) => p.id !== deletedId));
+    // Also remove from local storage if present
+    const localPosts = JSON.parse(localStorage.getItem('campusly_local_posts') || '[]');
+    localStorage.setItem(
+      'campusly_local_posts',
+      JSON.stringify(localPosts.filter((p) => p.id !== deletedId))
+    );
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       
-      {/* 1. SNAPCHAT STORIES CAROUSEL (Real & Interactive) */}
+      {/* 1. SNAPCHAT STORIES CAROUSEL */}
       <StoriesCarousel />
 
       {/* 2. CREATE POST QUICK TRIGGER */}
-      <div className="p-4 rounded-3xl bg-[#121824] border border-[#232d42]">
+      <div className="p-4 rounded-2xl bg-[#121824] border border-[#232d42]">
         <div className="flex items-center gap-3">
           <img
             src={profile?.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${profile?.username || 'user'}`}
             alt="Avatar"
-            className="w-10 h-10 rounded-full object-cover border border-[#232d42]"
+            className="w-9 h-9 rounded-full object-cover border border-[#232d42]"
           />
           <Link
             to="/create-post"
-            className="flex-1 px-4 py-2.5 rounded-2xl bg-[#151d2d] border border-[#232d42] text-sm text-slate-400 hover:text-slate-200 hover:border-indigo-500/50 transition-all flex items-center justify-between"
+            className="flex-1 px-4 py-2 rounded-xl bg-[#151d2d] border border-[#232d42] text-xs sm:text-sm text-slate-400 hover:text-slate-200 hover:border-indigo-500/50 transition-all flex items-center justify-between"
           >
-            <span>What's happening on campus today?</span>
-            <Sparkles className="w-4 h-4 text-indigo-400 opacity-70" />
+            <span>What's happening on campus?</span>
+            <PlusSquare className="w-4 h-4 text-indigo-400" />
           </Link>
         </div>
-        <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#232d42]/60 px-2 text-xs text-slate-400">
-          <Link to="/create-post" className="flex items-center gap-2 hover:text-indigo-400 transition-colors">
-            <Image className="w-4 h-4 text-emerald-400" />
-            <span>Photo Carousel</span>
+        <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#232d42] px-1 text-xs text-slate-400">
+          <Link to="/create-post" className="flex items-center gap-1.5 hover:text-indigo-400 transition-colors">
+            <Image className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Photo</span>
           </Link>
-          <Link to="/create-post" className="flex items-center gap-2 hover:text-indigo-400 transition-colors">
-            <Video className="w-4 h-4 text-purple-400" />
-            <span>Video Clip</span>
+          <Link to="/create-post" className="flex items-center gap-1.5 hover:text-indigo-400 transition-colors">
+            <Video className="w-3.5 h-3.5 text-purple-400" />
+            <span>Video</span>
           </Link>
-          <Link to="/communities" className="flex items-center gap-2 hover:text-indigo-400 transition-colors">
-            <Flame className="w-4 h-4 text-amber-400" />
-            <span>Select Club</span>
+          <Link to="/communities" className="flex items-center gap-1.5 hover:text-indigo-400 transition-colors">
+            <Flame className="w-3.5 h-3.5 text-amber-400" />
+            <span>Clubs</span>
           </Link>
         </div>
       </div>
 
-      {/* 3. FEED CATEGORY TABS (Reddit-Style) */}
+      {/* 3. FEED CATEGORY TABS */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 flex-1 p-1.5 rounded-2xl bg-[#121824] border border-[#232d42]">
+        <div className="flex items-center gap-1.5 flex-1 p-1 rounded-xl bg-[#121824] border border-[#232d42]">
           {[
             { id: 'trending', label: 'Trending', icon: Flame },
             { id: 'latest', label: 'Latest', icon: Clock },
@@ -96,13 +168,13 @@ export default function HomePage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                    ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-slate-400 hover:text-white hover:bg-[#1b2333]'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -111,10 +183,10 @@ export default function HomePage() {
 
         <button
           onClick={() => fetchFeed(activeTab)}
-          className="p-2.5 rounded-2xl bg-[#121824] border border-[#232d42] text-slate-400 hover:text-white transition-colors"
+          className="p-2 rounded-xl bg-[#121824] border border-[#232d42] text-slate-400 hover:text-white transition-colors"
           title="Refresh Feed"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-indigo-400' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-400' : ''}`} />
         </button>
       </div>
 
@@ -122,34 +194,30 @@ export default function HomePage() {
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map((i) => (
-            <div key={i} className="p-6 rounded-3xl bg-[#121824] border border-[#232d42] animate-pulse space-y-4">
+            <div key={i} className="p-5 rounded-2xl bg-[#121824] border border-[#232d42] animate-pulse space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-slate-800" />
+                <div className="w-9 h-9 rounded-full bg-slate-800" />
                 <div className="space-y-1.5 flex-1">
-                  <div className="w-32 h-4 bg-slate-800 rounded" />
-                  <div className="w-20 h-3 bg-slate-800 rounded" />
+                  <div className="w-32 h-3.5 bg-slate-800 rounded" />
+                  <div className="w-20 h-2.5 bg-slate-800 rounded" />
                 </div>
               </div>
-              <div className="w-full h-16 bg-slate-800 rounded-xl" />
-              <div className="w-full h-64 bg-slate-800 rounded-2xl" />
+              <div className="w-full h-12 bg-slate-800 rounded-lg" />
             </div>
           ))}
         </div>
       ) : posts.length === 0 ? (
-        <div className="p-10 rounded-3xl bg-[#121824] border border-[#232d42] text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center mx-auto">
-            <Sparkles className="w-6 h-6" />
-          </div>
-          <h3 className="text-lg font-bold text-white">No posts in this feed yet</h3>
+        <div className="p-8 rounded-2xl bg-[#121824] border border-[#232d42] text-center space-y-2.5">
+          <h3 className="text-base font-bold text-white">No posts in this feed yet</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            Be the first verified student to post about an event, notes, or campus questions!
+            Be the first student to post about an event, notes, or campus questions!
           </p>
-          <Link to="/create-post" className="btn-primary py-2 px-4 text-xs inline-flex">
+          <Link to="/create-post" className="btn-primary py-2 px-4 text-xs inline-flex mt-2">
             Create First Post
           </Link>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {posts.map((post) => (
             <PostCard key={post.id} post={post} onDelete={handleDeletePost} />
           ))}

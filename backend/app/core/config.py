@@ -1,6 +1,5 @@
 import os
 from typing import List, Union
-from pydantic import AnyHttpUrl, validator
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
@@ -14,9 +13,8 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7 # 7 days persistent session
 
-    # College Exclusive Domain Filter (e.g. "college.edu", "mycampus.ac.in")
-    # If empty string, allows any student verified by admin
-    COLLEGE_EMAIL_DOMAIN: str = os.getenv("COLLEGE_EMAIL_DOMAIN", "college.edu")
+    # College Email Domain: default empty string so any student email is accepted!
+    COLLEGE_EMAIL_DOMAIN: str = os.getenv("COLLEGE_EMAIL_DOMAIN", "")
 
     # CORS Origins
     CORS_ORIGINS: List[str] = [
@@ -32,7 +30,7 @@ class Settings(BaseSettings):
     SUPABASE_KEY: str = os.getenv("SUPABASE_KEY", "your-supabase-anon-key")
     SUPABASE_SERVICE_ROLE_KEY: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "your-supabase-service-role-key")
 
-    # PostgreSQL Direct Connection URI (SQLAlchemy)
+    # PostgreSQL Direct Connection URI
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL", 
         "postgresql://postgres:password@localhost:5432/postgres"
