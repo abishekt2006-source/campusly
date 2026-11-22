@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Flame, Calendar, UserPlus, Users, ArrowRight } from 'lucide-react';
+import { Flame, Calendar, Users, ArrowRight } from 'lucide-react';
 
 export default function RightSidebar() {
   const trendingCommunities = [
@@ -55,13 +55,13 @@ export default function RightSidebar() {
     <aside className="w-80 sticky top-20 hidden xl:flex flex-col gap-6 py-2 h-[calc(100vh-5.5rem)] overflow-y-auto pr-1">
       
       {/* Trending Communities Card */}
-      <div className="p-4 rounded-3xl bg-[#121824] border border-[#232d42]">
-        <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#232d42]">
+      <div className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
+        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <Flame className="w-5 h-5 text-amber-400" />
-            <h3 className="text-sm font-bold text-white tracking-wide">Trending Communities</h3>
+            <Flame className="w-4 h-4 text-amber-500" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-wide">Campus Communities</h3>
           </div>
-          <Link to="/communities" className="text-xs font-semibold text-indigo-400 hover:text-indigo-300">
+          <Link to="/communities" className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
             View All
           </Link>
         </div>
@@ -73,85 +73,59 @@ export default function RightSidebar() {
                 <img
                   src={comm.avatar}
                   alt={comm.name}
-                  className="w-9 h-9 rounded-xl object-cover border border-[#232d42] group-hover:scale-105 transition-transform"
+                  className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-800 group-hover:scale-105 transition-transform"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-slate-200 truncate group-hover:text-indigo-400 transition-colors">
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                     c/{comm.slug}
                   </p>
-                  <p className="text-[11px] text-slate-400">{comm.members} members</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{comm.name}</p>
                 </div>
               </Link>
-              <Link
-                to={`/community/${comm.slug}`}
-                className="text-xs px-3 py-1.5 rounded-lg bg-[#1b2333] hover:bg-indigo-600 text-slate-200 hover:text-white font-medium transition-colors"
-              >
-                Join
-              </Link>
+              <span className="text-[11px] text-slate-500 font-medium">{comm.members}</span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Campus Events Card */}
-      <div className="p-4 rounded-3xl bg-[#121824] border border-[#232d42]">
-        <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#232d42]">
+      {/* Upcoming Campus Events */}
+      <div className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
+        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-indigo-400" />
-            <h3 className="text-sm font-bold text-white tracking-wide">Campus Happenings</h3>
+            <Calendar className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-wide">Campus Calendar</h3>
           </div>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300">
-            Official
+          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
+            Upcoming
           </span>
         </div>
 
         <div className="space-y-3">
-          {upcomingEvents.map((evt, idx) => (
-            <div key={idx} className="flex items-center gap-3 p-2.5 rounded-2xl hover:bg-[#1b2333]/70 transition-colors">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-900/50 to-purple-900/40 border border-indigo-500/30 flex flex-col items-center justify-center flex-shrink-0">
-                <span className="text-[10px] uppercase font-bold text-indigo-400">{evt.date.split(' ')[0]}</span>
-                <span className="text-sm font-extrabold text-white leading-tight">{evt.date.split(' ')[1]}</span>
+          {upcomingEvents.map((ev, idx) => (
+            <div key={idx} className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#161f30] transition-colors">
+              <div className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900 text-center flex-shrink-0">
+                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 block leading-none">
+                  {ev.date}
+                </span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-slate-200 truncate">{evt.title}</p>
-                <p className="text-[11px] text-slate-400 truncate">{evt.location}</p>
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">{ev.title}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{ev.location}</p>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Suggested Peers Card */}
-      <div className="p-4 rounded-3xl bg-[#121824] border border-[#232d42]">
-        <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#232d42]">
-          <div className="flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-emerald-400" />
-            <h3 className="text-sm font-bold text-white tracking-wide">Suggested Batchmates</h3>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          {[
-            { name: 'Sarah Chen', username: 'sarah_c', dept: 'CS • Sem 6' },
-            { name: 'Rohan Sharma', username: 'rohan_s', dept: 'ECE • Sem 4' },
-          ].map((peer, idx) => (
-            <div key={idx} className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <img
-                  src={`https://api.dicebear.com/7.x/bottts/svg?seed=${peer.username}`}
-                  alt={peer.name}
-                  className="w-8 h-8 rounded-full border border-[#232d42]"
-                />
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-slate-200 truncate">{peer.name}</p>
-                  <p className="text-[10px] text-slate-400 truncate">{peer.dept}</p>
-                </div>
-              </div>
-              <button className="text-xs px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white font-medium transition-colors">
-                Follow
-              </button>
-            </div>
-          ))}
+      {/* Footer Info */}
+      <div className="px-2 text-[11px] text-slate-500 space-y-1">
+        <p>© 2026 Campusly Network. College Exclusive.</p>
+        <div className="flex gap-2">
+          <Link to="/about" className="hover:underline">About</Link>
+          <span>•</span>
+          <Link to="/guidelines" className="hover:underline">Guidelines</Link>
+          <span>•</span>
+          <Link to="/privacy" className="hover:underline">Privacy</Link>
         </div>
       </div>
 

@@ -39,7 +39,6 @@ export default function LoginPage() {
     }
   };
 
-  // Instant Demo Login helper
   const handleDemoSignIn = async (demoRole = 'student') => {
     setLoading(true);
     try {
@@ -61,23 +60,23 @@ export default function LoginPage() {
         
         {/* Brand header */}
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center shadow-md mx-auto mb-3">
-            <GraduationCap className="w-6 h-6 text-white" />
+          <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center shadow-md text-white mx-auto mb-3">
+            <GraduationCap className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             Campus Sign In
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Enter your student email and password to access the campus network
           </p>
         </div>
 
         {/* Card */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-[#121824] border border-[#232d42] shadow-xl">
+        <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-xl transition-colors">
           
           {errorMsg && (
-            <div className="mb-5 p-3.5 rounded-xl bg-rose-950/80 border border-rose-500/40 flex items-start gap-3 text-rose-200 text-xs sm:text-sm">
-              <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
+            <div className="mb-5 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/80 border border-rose-200 dark:border-rose-500/40 flex items-start gap-3 text-rose-700 dark:text-rose-200 text-xs sm:text-sm">
+              <AlertCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 flex-shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -85,11 +84,11 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Student Email */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                 Student Email
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="email"
                   placeholder="e.g. student@gmail.com or college mail"
@@ -104,19 +103,19 @@ export default function LoginPage() {
             {/* Password */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                   Password
                 </label>
                 <a
                   href="#forgot"
                   onClick={(e) => { e.preventDefault(); addToast('Password reset link has been dispatched.', 'info'); }}
-                  className="text-xs text-indigo-400 hover:underline"
+                  className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
                 >
                   Forgot password?
                 </a>
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
@@ -128,7 +127,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="p-1 text-slate-500 hover:text-slate-300 absolute right-3 top-1/2 -translate-y-1/2 transition-colors"
+                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 absolute right-3 top-1/2 -translate-y-1/2 transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -142,9 +141,9 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded text-indigo-600 bg-[#151d2d] border-[#232d42] focus:ring-indigo-500 focus:ring-offset-0 cursor-pointer"
+                className="w-4 h-4 rounded text-blue-600 bg-slate-100 dark:bg-[#161f30] border-slate-300 dark:border-slate-700 focus:ring-blue-500 cursor-pointer"
               />
-              <label htmlFor="rememberMe" className="ml-2.5 text-xs text-slate-400 cursor-pointer select-none">
+              <label htmlFor="rememberMe" className="ml-2.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none">
                 Remember my login on this device
               </label>
             </div>
@@ -167,8 +166,8 @@ export default function LoginPage() {
           </form>
 
           {/* Quick Demo Logins */}
-          <div className="mt-6 pt-5 border-t border-[#232d42]">
-            <p className="text-xs text-center text-slate-400 mb-3">
+          <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800">
+            <p className="text-xs text-center text-slate-500 dark:text-slate-400 mb-3">
               Testing the platform? Use quick demo access:
             </p>
             <div className="grid grid-cols-2 gap-3">
@@ -178,7 +177,7 @@ export default function LoginPage() {
                 disabled={loading}
                 className="btn-secondary py-2 px-3 text-xs flex items-center justify-center gap-1.5"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>Demo Student</span>
               </button>
               <button
@@ -187,7 +186,7 @@ export default function LoginPage() {
                 disabled={loading}
                 className="btn-secondary py-2 px-3 text-xs flex items-center justify-center gap-1.5"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-cyan-500" />
                 <span>Demo Admin</span>
               </button>
             </div>
@@ -195,9 +194,9 @@ export default function LoginPage() {
 
           {/* Register Link */}
           <div className="mt-5 text-center">
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               New student?{' '}
-              <Link to="/register" className="text-indigo-400 font-semibold hover:underline">
+              <Link to="/register" className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">
                 Register with Student Email & USN
               </Link>
             </p>

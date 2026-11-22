@@ -49,13 +49,13 @@ export default function StoriesCarousel() {
   );
 
   return (
-    <div className="p-4 sm:p-5 rounded-3xl bg-[#121824] border border-[#232d42] shadow-xl">
+    <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
       
       {/* Top Label */}
       <div className="flex items-center justify-between mb-3.5 px-1">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-pink-500 animate-pulse" />
-          <h2 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+          <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             Campus Stories (24h)
           </h2>
         </div>
@@ -83,7 +83,7 @@ export default function StoriesCarousel() {
               <img
                 src={profile?.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${profile?.username || 'user'}`}
                 alt="My Story"
-                className="w-14 h-14 rounded-full object-cover border-2 border-[#121824] group-hover:scale-105 transition-transform"
+                className="w-14 h-14 rounded-full object-cover border-2 border-white dark:border-[#111827] group-hover:scale-105 transition-transform"
               />
             </div>
             
@@ -93,20 +93,19 @@ export default function StoriesCarousel() {
                 e.stopPropagation();
                 setCreateModalOpen(true);
               }}
-              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-tr from-pink-500 to-indigo-600 border-2 border-[#121824] flex items-center justify-center text-white hover:scale-110 transition-transform shadow-md"
+              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-blue-600 border-2 border-white dark:border-[#111827] flex items-center justify-center text-white hover:scale-110 transition-transform shadow-md"
               title="Add Campus Story"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
           </div>
-          <span className="text-[11px] font-medium text-slate-300 max-w-[68px] truncate text-center">
+          <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 max-w-[68px] truncate text-center">
             Your Story
           </span>
         </div>
 
         {/* Other Students' Stories */}
         {groups.map((group, idx) => {
-          // Skip if already rendered as "Your Story"
           if (idx === userGroupIndex) return null;
 
           return (
@@ -119,10 +118,10 @@ export default function StoriesCarousel() {
                 <img
                   src={group.author?.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${group.author?.username}`}
                   alt={group.author?.username}
-                  className="w-14 h-14 rounded-full object-cover border-2 border-[#121824] group-hover:scale-105 transition-transform"
+                  className="w-14 h-14 rounded-full object-cover border-2 border-white dark:border-[#111827] group-hover:scale-105 transition-transform"
                 />
               </div>
-              <span className="text-[11px] font-medium text-slate-300 max-w-[68px] truncate text-center">
+              <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 max-w-[68px] truncate text-center">
                 {group.author?.username}
               </span>
             </div>
@@ -141,11 +140,11 @@ export default function StoriesCarousel() {
         />
       )}
 
-      {/* Create Story Modal */}
+      {/* Story Creator Modal */}
       {createModalOpen && (
         <CreateStoryModal
           onClose={() => setCreateModalOpen(false)}
-          onStoryCreated={handleStoryCreated}
+          onCreated={handleStoryCreated}
         />
       )}
 

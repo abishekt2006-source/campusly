@@ -9,25 +9,25 @@ export default {
     extend: {
       colors: {
         campus: {
-          50: '#eef2ff',
-          100: '#e0e7ff',
-          200: '#c7d2fe',
-          300: '#a5b4fc',
-          400: '#818cf8',
-          500: '#6366f1', // Main brand indigo
-          600: '#4f46e5',
-          700: '#4338ca',
-          800: '#3730a3',
-          900: '#312e81',
-          950: '#1e1b4b',
+          50: '#eff6ff',
+          100: '#dbeafe',
+          200: '#bfdbfe',
+          300: '#93c5fd',
+          400: '#60a5fa',
+          500: '#3b82f6', // Main Tech Blue
+          600: '#2563eb', // Brand Primary Blue
+          700: '#1d4ed8',
+          800: '#1e40af',
+          900: '#1e3a8a',
+          950: '#172554',
         },
         dark: {
-          bg: '#0a0d14',       // Deepest background
-          card: '#121824',     // Card surfaces
-          hover: '#1b2333',    // Hover states
-          border: '#232d42',   // Subtle borders
-          input: '#151d2d',    // Form inputs
-          text: '#f1f5f9',
+          bg: '#0a0e17',       // Midnight navy background
+          card: '#111827',     // Slate-900 card
+          hover: '#1b2436',    // Hover states
+          border: '#1f2937',   // Slate-800 borders
+          input: '#161f30',    // Form inputs
+          text: '#f8fafc',
           muted: '#94a3b8'
         }
       },
@@ -35,20 +35,14 @@ export default {
         sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        'glow-sm': '0 0 15px rgba(99, 102, 241, 0.2)',
-        'glow-md': '0 0 25px rgba(99, 102, 241, 0.35)',
-        'glow-story': '0 0 18px rgba(236, 72, 153, 0.4)',
+        'glow-sm': '0 0 15px rgba(37, 99, 235, 0.2)',
+        'glow-md': '0 0 25px rgba(37, 99, 235, 0.3)',
       },
       animation: {
-        'shimmer': 'shimmer 2s infinite linear',
         'fade-in': 'fadeIn 0.25s ease-out forwards',
         'slide-up': 'slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
       },
       keyframes: {
-        shimmer: {
-          '0%': { backgroundPosition: '-200% 0' },
-          '100%': { backgroundPosition: '200% 0' },
-        },
         fadeIn: {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },

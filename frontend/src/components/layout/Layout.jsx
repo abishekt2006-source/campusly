@@ -19,7 +19,7 @@ export default function Layout() {
 
   if (isAuthPage || isLandingPage) {
     return (
-      <div className="min-h-screen bg-[#0a0d14] flex flex-col">
+      <div className="min-h-screen bg-slate-50 dark:bg-[#0a0e17] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-200">
         <Navbar />
         <main className="flex-1 flex flex-col">
           <Outlet />
@@ -29,7 +29,7 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0d14] flex flex-col">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0a0e17] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-200">
       <Navbar />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex-1 flex gap-8 py-6 pb-24 lg:pb-8">

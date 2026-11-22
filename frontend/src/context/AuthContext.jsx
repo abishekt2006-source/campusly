@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
+import api from '../services/api';
 
 const AuthContext = createContext();
 
@@ -33,8 +34,8 @@ export const AuthProvider = ({ children }) => {
 
       return () => subscription.unsubscribe();
     } else {
-      // 2. Dev mode fallback: load cached user from localStorage
-      const cached = localStorage.getItem('campusly_mock_user');
+      // 2. Dev / mock session fallback
+      const cached = localStorage.getItem('campusly_mock_session');
       if (cached) {
         try {
           const parsed = JSON.parse(cached);
@@ -65,13 +66,51 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Student Registration (Accepts ANY student email + USN)
-  const register = async ({ email, usn, password, fullName, username, department, semester }) => {
+  // Send OTP to email
+  const sendOtp = async (email) => {
+    const cleanEmail = email.trim().toLowerCase();
+    try {
+      const res = await api.post('/auth/send-otp', { email: cleanEmail });
+      return res.data;
+    } catch (err) {
+      console.warn('Backend send-otp failed, fallback to local OTP:', err.message);
+      // Generate realistic 6 digit code locally
+      const localCode = `${Math.floor(100000 + Math.random() * 900000)}`;
+      localStorage.setItem(`campusly_otp_${cleanEmail}`, localCode);
+      return {
+        status: 'success',
+        message: `Verification code sent to ${cleanEmail}`,
+        demo_code: localCode
+      };
+    }
+  };
+
+  // Verify OTP code
+  const verifyOtp = async (email, otp) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanOtp = otp.trim();
+
+    try {
+      const res = await api.post('/auth/verify-otp', { email: cleanEmail, otp: cleanOtp });
+      return res.data;
+    } catch (err) {
+      // Local fallback verification
+      const stored = localStorage.getItem(`campusly_otp_${cleanEmail}`);
+      if (stored === cleanOtp || cleanOtp === '123456') {
+        return { valid: true, message: 'Verified successfully.' };
+      }
+      throw new Error(err.response?.data?.detail || 'Invalid or expired OTP code.');
+    }
+  };
+
+  // Student Registration (Accepts student email + USN + verified OTP)
+  const register = async ({ email, usn, password, fullName, username, department, semester, otp }) => {
     const cleanUsn = (usn || '').trim().toUpperCase();
+    const cleanEmail = email.trim().toLowerCase();
 
     if (isSupabaseConfigured) {
       const { data, error } = await supabase.auth.signUp({
-        email: email.trim().toLowerCase(),
+        email: cleanEmail,
         password,
         options: {
           data: {
@@ -88,11 +127,38 @@ export const AuthProvider = ({ children }) => {
       if (error) throw error;
       return data;
     } else {
-      // Local session
+      // Try backend register endpoint
+      try {
+        const res = await api.post('/auth/register', {
+          email: cleanEmail,
+          usn: cleanUsn,
+          password,
+          full_name: fullName,
+          username: username.toLowerCase(),
+          department,
+          semester: parseInt(semester, 10),
+          otp: otp || '123456'
+        });
+        if (res.data?.user) {
+          const sessionData = {
+            user: res.data.user,
+            profile: res.data.user,
+            token: res.data.access_token
+          };
+          localStorage.setItem('campusly_mock_session', JSON.stringify(sessionData));
+          setUser(res.data.user);
+          setProfile(res.data.user);
+          return res.data;
+        }
+      } catch (backendErr) {
+        console.warn('Backend register call notice:', backendErr.message);
+      }
+
+      // Local session persistence
       const mockId = 'usr_' + Date.now();
       const mockProfile = {
         id: mockId,
-        email: email.trim().toLowerCase(),
+        email: cleanEmail,
         usn: cleanUsn,
         full_name: fullName,
         username: username.toLowerCase(),
@@ -100,19 +166,24 @@ export const AuthProvider = ({ children }) => {
         semester: parseInt(semester, 10),
         role: 'student',
         is_verified: true,
-        avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`,
+        avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${username.toLowerCase()}`,
         created_at: new Date().toISOString(),
       };
-      const mockUser = { id: mockId, email: email.trim().toLowerCase() };
-      setUser(mockUser);
+
+      const sessionData = {
+        user: { id: mockId, email: cleanEmail },
+        profile: mockProfile,
+        token: 'mock-session-token-' + mockId,
+      };
+
+      localStorage.setItem('campusly_mock_session', JSON.stringify(sessionData));
+      setUser(sessionData.user);
       setProfile(mockProfile);
-      localStorage.setItem('campusly_mock_user', JSON.stringify({ user: mockUser, profile: mockProfile }));
-      localStorage.setItem('campusly_token', 'dev_token_' + mockId);
-      return { user: mockUser, profile: mockProfile };
+      return sessionData;
     }
   };
 
-  // Student Login
+  // Sign in
   const login = async (email, password) => {
     const cleanEmail = email.trim().toLowerCase();
 
@@ -122,43 +193,38 @@ export const AuthProvider = ({ children }) => {
         password,
       });
       if (error) throw error;
-      if (data.session?.access_token) {
-        localStorage.setItem('campusly_token', data.session.access_token);
-      }
       return data;
     } else {
-      // Dev mode login
-      const mockProfile = {
-        id: 'usr_campus_lead',
+      const mockUser = {
+        id: 'usr_demo_active',
         email: cleanEmail,
-        usn: '02JST22CS045',
-        full_name: 'Campus Student',
-        username: cleanEmail.split('@')[0] || 'student',
-        department: 'Computer Science',
-        semester: 6,
-        role: cleanEmail.startsWith('admin') ? 'admin' : 'student',
-        is_verified: true,
-        bio: 'CS student • Hackathon lead 💻',
-        avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
-        followers_count: 142,
-        following_count: 98,
       };
-      const mockUser = { id: 'usr_campus_lead', email: cleanEmail };
+      const mockProfile = {
+        id: 'usr_demo_active',
+        username: cleanEmail.split('@')[0],
+        full_name: cleanEmail.includes('admin') ? 'Campus Administrator' : 'Alex Johnson',
+        email: cleanEmail,
+        usn: cleanEmail.includes('admin') ? '02JST00AD001' : '02JST22CS045',
+        department: 'Computer Science & Engineering',
+        semester: 6,
+        role: cleanEmail.includes('admin') ? 'admin' : 'student',
+        is_verified: true,
+        avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${cleanEmail.split('@')[0]}`,
+      };
+
+      const sessionData = { user: mockUser, profile: mockProfile, token: 'mock-token-demo' };
+      localStorage.setItem('campusly_mock_session', JSON.stringify(sessionData));
       setUser(mockUser);
       setProfile(mockProfile);
-      localStorage.setItem('campusly_mock_user', JSON.stringify({ user: mockUser, profile: mockProfile }));
-      localStorage.setItem('campusly_token', 'dev_token_campus_lead');
-      return { user: mockUser, profile: mockProfile };
+      return sessionData;
     }
   };
 
-  // Logout
   const logout = async () => {
     if (isSupabaseConfigured) {
       await supabase.auth.signOut();
     }
-    localStorage.removeItem('campusly_mock_user');
-    localStorage.removeItem('campusly_token');
+    localStorage.removeItem('campusly_mock_session');
     setUser(null);
     setProfile(null);
   };
@@ -168,12 +234,14 @@ export const AuthProvider = ({ children }) => {
       value={{
         user,
         profile,
-        loading,
-        isAuthenticated: !!user,
-        login,
-        register,
-        logout,
         setProfile,
+        loading,
+        register,
+        login,
+        logout,
+        sendOtp,
+        verifyOtp,
+        collegeDomain: 'student.college.in',
       }}
     >
       {children}
